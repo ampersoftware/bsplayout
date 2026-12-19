@@ -1,0 +1,7 @@
+# Ignore all files by default
+*
+!.gitignore
+!jsonSchemas.xml
+!icon.svg
+!icon.png
+!.name
