@@ -8,12 +8,7 @@ package walk
 
 import "github.com/ampersoftware/bsplayout/pkg/bsp"
 
-// Player dimensions: g_TFViewVectors in game/shared/tf/tf_gamerules.cpp.
 const (
-	HullHalfWidth = 24.0
-	StandHeight   = 82.0
-	DuckHeight    = 62.0
-
 	// MaxStandZ is the steepest ground normal a player can stand on, from
 	// CGameMovement::CategorizePosition in game/shared/gamemovement.cpp.
 	MaxStandZ = 0.7
@@ -44,6 +39,8 @@ type Grid interface {
 	// Width and Height return the size of the grid in cells.
 	Width() int
 	Height() int
+	// Player returns the player the grid is laid out for.
+	Player() Player
 	// Half returns the half width used for the player box. It is smaller than
 	// the real one by half a cell, so that a gap a player just fits through
 	// always contains a cell centre.

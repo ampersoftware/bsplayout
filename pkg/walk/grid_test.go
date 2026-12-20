@@ -151,7 +151,7 @@ func TestGrid_SeedSnapsToTheFloor(t *testing.T) {
 			t.Errorf("%s: wrong side reached", name)
 		}
 	}
-	if n, err := newGrid(scene(t, []box{ground}), 8).Flood([]vec{{X: 5000}, {Z: 4000}}, DefaultMoves(), FromSpawn); n != 0 || err != nil {
+	if n, err := newGrid(scene(t, []box{ground}), 8, tf2).Flood([]vec{{X: 5000}, {Z: 4000}}, tf2.Moves(), FromSpawn); n != 0 || err != nil {
 		t.Errorf("%d far seeds landed, %v", n, err)
 	}
 }
@@ -159,7 +159,7 @@ func TestGrid_SeedSnapsToTheFloor(t *testing.T) {
 func TestGrid_FloodKeepsTheStrongerState(t *testing.T) {
 	wall := box{mins: vec{X: 0, Y: -256}, maxs: vec{X: 64, Y: 256, Z: 300}}
 	g := flooded(t, vec{X: -300}, []box{ground, wall})
-	if _, err := g.Flood([]vec{{X: -200}, {X: 300}}, DefaultMoves(), FromSeed); err != nil {
+	if _, err := g.Flood([]vec{{X: -200}, {X: 300}}, tf2.Moves(), FromSeed); err != nil {
 		t.Fatal(err)
 	}
 	if f := g.ReachedNear(vec{X: -200}); f == nil || f.State != FromSpawn {
@@ -177,17 +177,17 @@ func TestGrid_FloodReportsTooMuchWork(t *testing.T) {
 	g := flooded(t, vec{}, []box{ground})
 	g.chunks = make([]*chunk, len(g.chunks))
 	g.work = maxWork
-	if _, err := g.Flood([]vec{{}}, DefaultMoves(), FromSpawn); !stderrors.Is(err, ErrTooLarge) || !strings.Contains(err.Error(), "--cell") {
+	if _, err := g.Flood([]vec{{}}, tf2.Moves(), FromSpawn); !stderrors.Is(err, ErrTooLarge) || !strings.Contains(err.Error(), "--cell") {
 		t.Errorf("Flood() = %v", err)
 	}
 }
 
 func TestGrid_ReportsItsFrame(t *testing.T) {
-	g := newGrid(scene(t, []box{ground}), 8)
+	g := newGrid(scene(t, []box{ground}), 8, tf2)
 	if g.Cell() != 8 || g.MinX() != -512 || g.MinY() != -256 || g.Width() != 128 || g.Height() != 64 {
 		t.Errorf("frame = %g, %g, %g, %dx%d", g.Cell(), g.MinX(), g.MinY(), g.Width(), g.Height())
 	}
-	if g.Half() != HullHalfWidth-4-slack {
+	if g.Half() != tf2.HalfWidth-4-slack {
 		t.Errorf("Half() = %g", g.Half())
 	}
 	if x, y := g.Center(0, 0); x != -508 || y != -252 {
@@ -203,11 +203,11 @@ func TestGrid_ReportsItsFrame(t *testing.T) {
 
 func TestGrid_FillsOnlyWhereTheFloodGoesUntilLoadAll(t *testing.T) {
 	wide := box{mins: vec{X: -2048, Y: -256, Z: -16}, maxs: vec{X: 2048, Y: 256}}
-	g := newGrid(scene(t, []box{wide, {mins: vec{X: -1, Y: -256}, maxs: vec{X: 1, Y: 256, Z: 300}}}), 8)
+	g := newGrid(scene(t, []box{wide, {mins: vec{X: -1, Y: -256}, maxs: vec{X: 1, Y: 256, Z: 300}}}), 8, tf2)
 	if a := g.Filled(); !a.Empty() || g.Floors(0, 0) != nil || g.FloorCount() != 0 {
 		t.Errorf("a new grid is filled: %+v", a)
 	}
-	if _, err := g.Flood([]vec{{X: -1500}}, DefaultMoves(), FromSpawn); err != nil {
+	if _, err := g.Flood([]vec{{X: -1500}}, tf2.Moves(), FromSpawn); err != nil {
 		t.Fatal(err)
 	}
 	filled := g.Filled()
@@ -230,7 +230,7 @@ func TestGrid_FillsOnlyWhereTheFloodGoesUntilLoadAll(t *testing.T) {
 }
 
 func TestGrid_AppendFloorsMergesTouchingSolidsAndLeavesHeadroom(t *testing.T) {
-	g := newGrid(scene(t, []box{ground}), 8)
+	g := newGrid(scene(t, []box{ground}), 8, tf2)
 	floors := g.appendFloors(nil, []geom.Span{
 		{Lo: -16, Hi: 0, NZ: 1},
 		{Lo: -0.01, Hi: 10, NZ: 0.5}, // a ramp on top of the ground
@@ -242,11 +242,41 @@ func TestGrid_AppendFloorsMergesTouchingSolidsAndLeavesHeadroom(t *testing.T) {
 		t.Fatalf("appendFloors() = %+v", floors)
 	}
 	low, high := floors[0], floors[1]
-	if low.Z != 10 || low.Ceil != 100-DuckHeight || low.NZ != 0.5 || low.WaterZ != 60 {
+	if low.Z != 10 || low.Ceil != float32(100-tf2.DuckHeight) || low.NZ != 0.5 || low.WaterZ != 60 {
 		t.Errorf("low floor = %+v", low)
 	}
 	// The high floor is the sky, which kills whoever lands on it.
-	if high.Z != 120 || !math.IsInf(float64(high.Ceil), 1) || !high.Lethal() || !math.IsInf(float64(high.WaterZ), -1) {
+	if high.Z != 120 || !math.IsInf(float64(high.Ceil), 1) || !high.Lethal(tf2) || !math.IsInf(float64(high.WaterZ), -1) {
 		t.Errorf("high floor = %+v", high)
+	}
+}
+
+func TestGrid_FloodFitsTheGoldSrcPlayerThroughSmallerGaps(t *testing.T) {
+	gold := GoldSrcPlayer()
+	for _, tc := range []struct {
+		name          string
+		width, height float64
+		want          bool
+	}{
+		{"as wide as a player", 32, 128, true},
+		{"too narrow", 28, 128, false},
+		{"room to crouch", 128, 37, true},
+		{"too low", 128, 34, false},
+	} {
+		wall := []box{
+			ground,
+			{mins: vec{X: 0, Y: -256}, maxs: vec{X: 32, Y: 3, Z: 300}},
+			{mins: vec{X: 0, Y: 3 + tc.width}, maxs: vec{X: 32, Y: 256, Z: 300}},
+			{mins: vec{X: 0, Y: 3, Z: tc.height}, maxs: vec{X: 32, Y: 3 + tc.width, Z: 300}},
+		}
+		if got := reachedAt(floodedAs(t, gold, vec{X: -300}, wall), vec{X: 300}); got != tc.want {
+			t.Errorf("%s: reached = %v", tc.name, got)
+		}
+	}
+	for height, want := range map[float64]bool{63: true, 64: false} {
+		ledge := box{mins: vec{X: 0, Y: -256}, maxs: vec{X: 512, Y: 256, Z: height}}
+		if got := reachedAt(floodedAs(t, gold, vec{X: -300}, []box{ground, ledge}), vec{X: 300, Z: height}); got != want {
+			t.Errorf("ledge %g: reached = %v", height, got)
+		}
 	}
 }

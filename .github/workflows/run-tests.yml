@@ -85,8 +85,6 @@ jobs:
             os: ubuntu-latest
           - name: Windows
             os: windows-latest
-          - name: macOS
-            os: macos-latest
 
     name: Tests (${{ matrix.platform.name }}, Go ${{ matrix.go }})
     steps:

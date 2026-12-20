@@ -17,6 +17,7 @@ func newFile() *file {
 
 // file is a parsed map.
 type file struct {
+	engine   Engine
 	version  int
 	revision int
 	lumps    [LumpCount]LumpInfo
@@ -41,6 +42,7 @@ type file struct {
 	treeWork     int
 }
 
+func (f *file) Engine() Engine                { return f.engine }
 func (f *file) Version() int                  { return f.version }
 func (f *file) Revision() int                 { return f.revision }
 func (f *file) Lumps() [LumpCount]LumpInfo    { return f.lumps }

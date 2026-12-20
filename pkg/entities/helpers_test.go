@@ -22,9 +22,10 @@ func TestSeeds_SplitsSpawnsFromTheOtherSeeds(t *testing.T) {
 	spawns, others := Seeds([]Object{
 		{Type: Spawn, Pos: bsp.Vec3{X: 1}}, {Type: ControlPoint, Pos: bsp.Vec3{X: 2}}, {Type: Resupply, Pos: bsp.Vec3{X: 3}},
 		{Type: Flag, Pos: bsp.Vec3{X: 4}}, {Type: Health, Pos: bsp.Vec3{X: 5}}, {Type: Ammo, Pos: bsp.Vec3{X: 6}},
-		{Type: CaptureArea, Pos: bsp.Vec3{X: 7}},
+		{Type: CaptureArea, Pos: bsp.Vec3{X: 7}}, {Type: BombSite, Pos: bsp.Vec3{X: 8}}, {Type: BuyZone, Pos: bsp.Vec3{X: 9}},
+		{Type: Hostage, Pos: bsp.Vec3{X: 10}},
 	})
-	if !slices.Equal(spawns, []bsp.Vec3{{X: 1}}) || !slices.Equal(others, []bsp.Vec3{{X: 2}, {X: 4}, {X: 5}, {X: 6}}) {
+	if !slices.Equal(spawns, []bsp.Vec3{{X: 1}}) || !slices.Equal(others, []bsp.Vec3{{X: 2}, {X: 4}, {X: 5}, {X: 6}, {X: 8}, {X: 10}}) {
 		t.Errorf("Seeds() = %v, %v", spawns, others)
 	}
 }

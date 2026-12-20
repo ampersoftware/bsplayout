@@ -22,6 +22,8 @@ const volumeSteps = 4
 var warnedKinds = []string{
 	entities.Spawn, entities.ControlPoint, entities.CaptureArea, entities.CaptureZone, entities.Flag,
 	entities.Resupply, entities.Health, entities.Ammo,
+	entities.BombSite, entities.BuyZone, entities.Hostage, entities.RescueZone, entities.VIPZone, entities.EscapeZone,
+	entities.Weapon, entities.Armor,
 }
 
 func newGenerator(name string, file bsp.File, library models.Library, cell float64, config Config) *generator {
@@ -37,6 +39,7 @@ type generator struct {
 	config  Config
 
 	objects []entities.Object
+	player  walk.Player
 	grid    walk.Grid
 	floors  surface.Map
 	doc     Document
@@ -45,16 +48,20 @@ type generator struct {
 // generate runs the pipeline.
 func (g *generator) generate() (*Result, error) {
 	g.objects = entities.Extract(g.file)
+	g.player = walk.PlayerFor(g.file.Engine())
+	if g.config.JumpHeight != 0 {
+		g.player.Jump = g.config.JumpHeight
+	}
 	scene, stats, err := geom.Build(g.file, geom.Options{
 		Ignore: g.config.IgnoreEntities, Include: g.config.SolidEntities, Models: g.library,
 	})
 	if err != nil {
 		return nil, err
 	}
-	if err = scene.Index(walk.HullHalfWidth); err != nil {
+	if err = scene.Index(g.player.HalfWidth); err != nil {
 		return nil, err
 	}
-	g.grid = walk.NewGrid(scene, g.cell)
+	g.grid = walk.NewGrid(scene, g.cell, g.player)
 	if err = g.flood(); err != nil {
 		return nil, err
 	}
@@ -77,13 +84,13 @@ func (g *generator) generate() (*Result, error) {
 // flood marks the playable area. Spawns go first, so that what only the other
 // seeds reach can be told apart.
 func (g *generator) flood() error {
-	moves := walk.Moves{Jump: g.config.JumpHeight}
+	moves := g.player.Moves()
 	spawns, others := entities.Seeds(g.objects)
 	for _, s := range g.config.ExtraSeeds {
 		others = append(others, bsp.Vec3{X: s[0], Y: s[1], Z: s[2]})
 	}
 	if len(spawns) == 0 {
-		g.warn("no_spawns", 0, "the map has no info_player_teamspawn, reachability starts from objectives and pickups only")
+		g.warn("no_spawns", 0, "the map has no player spawns, reachability starts from objectives and pickups only")
 	}
 
 	fromSpawns, err := g.grid.Flood(spawns, moves, walk.FromSpawn)
@@ -244,6 +251,13 @@ func (g *generator) warnGeometry(stats geom.Stats) {
 	}
 	if err := g.file.PakError(); err != nil {
 		g.warn("pak_unreadable", 0, "the files packed into the map could not be read: %v", err)
+	}
+	if stats.Hull0Only {
+		g.warn("player_clips_missing", 0,
+			"GoldSrc keeps player clips only in the collision of the bigger hulls, which is not read: areas that clips close off may show as playable")
+	}
+	if n := stats.DroppedCells; n > 0 {
+		g.warn("degenerate_leaves", n, "%d solid leaves of the BSP trees enclosed nothing and were left out", n)
 	}
 	if n := len(stats.Skipped); n > 0 {
 		g.warn("toggled_brushes", n, "treated as open because the map moves or toggles them: %s", strings.Join(stats.Skipped, ", "))

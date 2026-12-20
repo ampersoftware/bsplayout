@@ -17,6 +17,8 @@ import (
 
 	"github.com/ampersoftware/bsplayout/internal/bsptest"
 	"github.com/ampersoftware/bsplayout/pkg/bsp"
+	"github.com/ampersoftware/bsplayout/pkg/entities"
+	"github.com/ampersoftware/bsplayout/pkg/walk"
 )
 
 func TestGenerate_FindsTheReachableEntitiesAndWarnsAboutTheRest(t *testing.T) {
@@ -239,6 +241,7 @@ func TestGenerate_SurvivesDamage(t *testing.T) {
 // FuzzGenerate checks that whatever the parser accepts cannot crash the rest.
 func FuzzGenerate(f *testing.F) {
 	f.Add(arena(false))
+	f.Add(counterStrikeRoom())
 	f.Fuzz(func(t *testing.T, data []byte) {
 		file, err := bsp.Parse(data)
 		if err != nil {
@@ -252,7 +255,7 @@ func FuzzGenerate(f *testing.F) {
 
 func TestDefaultConfig_IsValid(t *testing.T) {
 	c := DefaultConfig()
-	if err := c.Validate(); err != nil || c.UnitsPerPixel != 4 || c.Margin != 64 || c.JumpHeight != 72 {
+	if err := c.Validate(); err != nil || c.UnitsPerPixel != 4 || c.Margin != 64 || c.JumpHeight != 0 {
 		t.Errorf("DefaultConfig() = %+v, %v", c, err)
 	}
 }
@@ -260,13 +263,15 @@ func TestDefaultConfig_IsValid(t *testing.T) {
 func TestLoadConfig_ReadsOverridesAndRejectsMistakes(t *testing.T) {
 	for content, want := range map[string]string{
 		`{"margin": 100, "ignore_entities": ["gate"]}`: "",
-		`{"margn": 100}`:                  "unknown field",
-		`{"margin": -1}`:                  "margin",
-		`{"units_per_pixel": 0}`:          "units_per_pixel",
-		`{"jump_height": 5000}`:           "jump_height",
-		`{"extra_seeds": [[1e30, 0, 0]]}`: "extra seed",
-		`{} {}`:                           "unexpected data",
-		`[`:                               "unexpected EOF",
+		`{"margn": 100}`:                    "unknown field",
+		`{"margin": -1}`:                    "margin",
+		`{"units_per_pixel": 0}`:            "units_per_pixel",
+		`{"jump_height": 5000}`:             "jump_height",
+		`{"jump_height": 10}`:               "jump_height",
+		`{"margin": 100, "jump_height": 0}`: "",
+		`{"extra_seeds": [[1e30, 0, 0]]}`:   "extra seed",
+		`{} {}`:                             "unexpected data",
+		`[`:                                 "unexpected EOF",
 	} {
 		path := filepath.Join(t.TempDir(), "c.json")
 		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
@@ -282,5 +287,41 @@ func TestLoadConfig_ReadsOverridesAndRejectsMistakes(t *testing.T) {
 	}
 	if _, err := LoadConfig(filepath.Join(t.TempDir(), "missing.json")); !stderrors.Is(err, os.ErrNotExist) {
 		t.Errorf("a missing file: %v", err)
+	}
+}
+
+func TestGenerate_LaysOutGoldSrcMapsWithTheirOwnPlayer(t *testing.T) {
+	file := parse(t, counterStrikeRoom())
+	r, err := Generate("cs", file, nil, 8, DefaultConfig())
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := r.Document
+	if len(d.Warnings) != 2 || d.Warnings[0].Code != "bomb_site_isolated" || d.Warnings[1].Code != "player_clips_missing" {
+		t.Errorf("warnings = %+v", d.Warnings)
+	}
+	if r.Grid.Player() != walk.GoldSrcPlayer() {
+		t.Errorf("player = %+v", r.Grid.Player())
+	}
+	if len(d.Entities) != 3 {
+		t.Fatalf("entities = %+v", d.Entities)
+	}
+	ct, terrorist, bomb := d.Entities[0], d.Entities[1], d.Entities[2]
+	if ct.Team != entities.CounterTerrorists || terrorist.Team != entities.Terrorists || ct.Reach != ReachSpawn || terrorist.Reach != ReachSpawn {
+		t.Errorf("spawns = %+v, %+v", ct, terrorist)
+	}
+	// The bomb site is on the ledge, which the flood starts from as a seed.
+	if bomb.Type != entities.BombSite || bomb.Reach != ReachSeed || bomb.Floor == nil || math.Abs(*bomb.Floor-66) > 0.01 {
+		t.Errorf("bomb site = %+v", bomb)
+	}
+
+	// A higher jump gets onto the ledge from the spawns.
+	config := DefaultConfig()
+	config.JumpHeight = 72
+	if r, err = Generate("cs", file, nil, 8, config); err != nil {
+		t.Fatal(err)
+	}
+	if bomb = r.Document.Entities[2]; bomb.Reach != ReachSpawn {
+		t.Errorf("bomb site with a 72 unit jump = %+v", bomb)
 	}
 }

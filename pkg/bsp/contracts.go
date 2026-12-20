@@ -1,8 +1,19 @@
-// Package bsp reads the parts of a Source engine VBSP file that describe
-// collision geometry and entities. Struct layouts follow public/bspfile.h and
-// public/gamebspfile.h of the Source SDK 2013. Input is treated as untrusted:
+// Package bsp reads the parts of a map file that describe collision geometry
+// and entities. It reads Source engine VBSP files, whose struct layouts follow
+// public/bspfile.h and public/gamebspfile.h of the Source SDK 2013, and the
+// version 30 files of GoldSrc (Half-Life, Counter-Strike 1.6), whose layouts
+// follow common/bspfile.h of the Half-Life SDK. Input is treated as untrusted:
 // every offset, length and index is checked before use.
 package bsp
+
+// The engines whose maps the package reads.
+const (
+	// Source maps are VBSP version 20, as Team Fortress 2 writes them.
+	Source Engine = iota
+	// GoldSrc maps are BSP version 30, from Half-Life and its mods. They have
+	// no brushes: collision comes from the BSP tree of each model.
+	GoldSrc
+)
 
 // Lump indexes from public/bspfile.h.
 const (
@@ -56,24 +67,46 @@ const (
 	SurfSky   = 0x4
 )
 
+// Leaf contents of GoldSrc maps, CONTENTS_* from common/bspfile.h of the
+// Half-Life SDK. Unlike the Source flags they are plain values.
+const (
+	GoldSrcContentsEmpty = -1
+	GoldSrcContentsSolid = -2
+	GoldSrcContentsWater = -3
+	GoldSrcContentsSlime = -4
+	GoldSrcContentsLava  = -5
+	GoldSrcContentsSky   = -6
+	// GoldSrcContentsCurrent0 to GoldSrcContentsCurrentDown are water that
+	// pushes swimmers along.
+	GoldSrcContentsCurrent0    = -9
+	GoldSrcContentsCurrentDown = -14
+)
+
 // DispFlagNoHullCollision is SURF_NOHULL_COLL from public/bspflags.h: players
 // pass through the displacement.
 const DispFlagNoHullCollision = 0x4
 
+// Engine is the engine a map was compiled for.
+type Engine uint8
+
 // File is a parsed map. The slices it returns are shared and must not be
 // changed.
 type File interface {
-	// Version returns the BSP version, which is always 20.
+	// Engine returns the engine the map is for.
+	Engine() Engine
+	// Version returns the BSP version: 20 for Source and 30 for GoldSrc.
 	Version() int
-	// Revision returns the map revision the compiler stamped.
+	// Revision returns the map revision the compiler stamped, 0 in GoldSrc.
 	Revision() int
-	// Lumps returns the lump directory.
+	// Lumps returns the lump directory. A GoldSrc map fills only the first
+	// 15 entries, which mean what HEADER_LUMPS of its format says.
 	Lumps() [LumpCount]LumpInfo
 	// Entities returns the blocks of the entity lump, in file order.
 	Entities() []Entity
 	// Planes returns the planes. Brush planes face out of the brush.
 	Planes() []Plane
-	// Nodes returns the nodes of the BSP trees.
+	// Nodes returns the nodes of the BSP trees. In a GoldSrc map every node,
+	// child and plane index they hold has been checked.
 	Nodes() []Node
 	// Leafs returns the leaves of the BSP trees.
 	Leafs() []Leaf

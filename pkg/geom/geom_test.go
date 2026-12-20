@@ -36,6 +36,31 @@ func parse(t *testing.T, m bsptest.Map) (bsp.File, models.Library) {
 	return file, library
 }
 
+// parseGoldSrc writes and parses a GoldSrc map.
+func parseGoldSrc(t *testing.T, m bsptest.GoldSrcMap) bsp.File {
+	t.Helper()
+	file, err := bsp.Parse(m.Bytes())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return file
+}
+
+// goldSrcRoom is a floor under a sky, with a pool and a pillar.
+var goldSrcRoom = bsptest.GoldSrcMap{
+	Entities: [][]string{{"classname", "worldspawn"}},
+	Boxes: []bsptest.Box{
+		{Mins: bsptest.Vec{-256, -256, -16}, Maxs: bsptest.Vec{256, 256, 0}},
+		{Mins: bsptest.Vec{-256, -256, 500}, Maxs: bsptest.Vec{256, 256, 516}, Sky: true},
+		{Mins: bsptest.Vec{100, 100, 0}, Maxs: bsptest.Vec{200, 200, 30}, Contents: bsptest.Water},
+		{Mins: bsptest.Vec{-100, -100, 0}, Maxs: bsptest.Vec{-50, -50, 200}},
+	},
+}
+
+// everySolid makes every solid leaf of a GoldSrc tree a plain solid.
+func everySolid(contents int32) (Flags, bool) { return 0, contents == bsp.GoldSrcContentsSolid }
+
 // modelsWith returns a library of a pak with the given files.
 func modelsWith(files map[string][]byte) (models.Library, error) {
 	return models.Open(bsptest.Zip(files), "")

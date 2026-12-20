@@ -4,9 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-bsplayout draws a top-down layout (`layout.png`, `layout.json`) of a Team Fortress 2 map from its `.bsp` file. The game
-is optional and only supplies the models of stock props. Module `github.com/ampersoftware/bsplayout`, no cgo. CLI
-options and override config keys are documented in `README.md`.
+bsplayout draws a top-down layout (`layout.png`, `layout.json`) of a Team Fortress 2 map from its `.bsp` file, and of
+GoldSrc maps (Half-Life, Counter-Strike 1.6; BSP version 30). The game is optional and only supplies the models of stock
+props. Module `github.com/ampersoftware/bsplayout`, no cgo. CLI options and override config keys are documented in
+`README.md`.
 
 ## Commands
 
@@ -32,15 +33,19 @@ go run ./cmd/bsplayout inspect map.bsp                      # lumps and entities
 `layout.Generate` (`pkg/layout/helpers.go`, run by `generator`) runs the pipeline. Each stage hands the next an
 interface, implemented by an unexported struct:
 
-1. `bsp.Open`/`bsp.Parse` turn the file into a `bsp.File`.
+1. `bsp.Open`/`bsp.Parse` turn the file into a `bsp.File`. `File.Engine()` tells Source from GoldSrc; a GoldSrc file has
+   only entities, planes, nodes, leafs (with `GoldSrcContents*` values) and models, and its lumps share their Source
+   indexes.
 2. `entities.Extract` picks the gameplay objects. They are both output and the flood fill seeds.
 3. `geom.Build` collects blocking solids, with the collision of props from a `models.Library` (pak lump, then the
-   game's VPKs; nil means none), in a `geom.Scene`. `Scene.Index(reach)` must be called after adding solids and before
-   any `Scene.Column(buf, x, y, half)`, which returns the solid height spans in a column. This is the only geometry
-   query the later stages use.
-4. `walk.NewGrid` derives floors per cell from `Column` with the player's half width. `Grid.Flood` runs first from
-   spawns (`FromSpawn`), then from objectives, pickups and `extra_seeds` (`FromSeed`); the stronger state wins. The
-   states become `reachable_from` (`spawn`, `isolated`, `none`) in the JSON.
+   game's VPKs; nil means none), in a `geom.Scene`. GoldSrc maps have no brushes: `treeCarver` turns each leaf of a
+   model's hull 0 tree into a convex cell and adds it with `AddHull`. `Scene.Index(reach)` must be called after adding
+   solids and before any `Scene.Column(buf, x, y, half)`, which returns the solid height spans in a column. This is the
+   only geometry query the later stages use.
+4. `walk.NewGrid` derives floors per cell from `Column` with the half width of a `walk.Player`, which
+   `walk.PlayerFor(file.Engine())` picks: TF2's or GoldSrc's box and jump. `Grid.Flood` runs first from spawns
+   (`FromSpawn`), then from objectives, pickups and `extra_seeds` (`FromSeed`); the stronger state wins. The states
+   become `reachable_from` (`spawn`, `isolated`, `none`) in the JSON.
 5. `surface.Build` goes back to the scene at image resolution with half width 0, to find the visible floor under the
    reached cells and classify each pixel side as open, wall or drop. The result is a `surface.Map`.
 6. `render.Draw` draws the top level of every pixel, with dashed outlines for the levels below.
@@ -89,6 +94,8 @@ Highlights that are easy to violate:
   `TestGenerate_OutputMatchesTheRecordedFingerprint`. Do not let map iteration or goroutine order affect results.
 - Missing or approximated geometry is reported through `Document.Warnings` rather than failing the run.
 - Bump `SchemaVersion` in `pkg/layout/contracts.go` when `layout.json` changes incompatibly.
-- Engine constants cite their Source SDK 2013 file in a comment.
+- Engine constants cite their Source SDK 2013 file in a comment, or their Half-Life SDK file for GoldSrc.
+- GoldSrc player clips live only in hulls 1 to 3, which are not read: every GoldSrc layout warns
+  `player_clips_missing`.
 - `internal/bsptest` repeats the lump constants on purpose instead of importing them from `bsp`, so that tests catch
   mistakes in the reader.

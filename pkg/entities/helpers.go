@@ -14,7 +14,7 @@ func Seeds(objects []Object) (spawns, others []bsp.Vec3) {
 		switch o.Type {
 		case Spawn:
 			spawns = append(spawns, o.Pos)
-		case ControlPoint, Flag, Health, Ammo:
+		case ControlPoint, Flag, Health, Ammo, BombSite, RescueZone, Hostage, Weapon, Armor:
 			others = append(others, o.Pos)
 		}
 	}

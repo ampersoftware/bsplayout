@@ -44,6 +44,30 @@ func arena(compress bool) []byte {
 	}.Bytes()
 }
 
+// counterStrikeRoom is a closed GoldSrc room with both spawns and a bomb site
+// on a ledge 66 units high: above the 63 a GoldSrc player jumps, below the 72
+// of TF2.
+func counterStrikeRoom() []byte {
+	return bsptest.GoldSrcMap{
+		Entities: [][]string{
+			{"classname", "worldspawn"},
+			{"classname", "info_player_start", "origin", "-400 0 37"},
+			{"classname", "info_player_deathmatch", "origin", "0 0 37"},
+			{"classname", "func_bomb_target", "model", "*1"},
+		},
+		Boxes: []bsptest.Box{
+			{Mins: v(-512, -256, -16), Maxs: v(512, 256, 0)},
+			{Mins: v(-528, -272, 0), Maxs: v(-512, 272, 256)},
+			{Mins: v(512, -272, 0), Maxs: v(528, 272, 256)},
+			{Mins: v(-528, 256, 0), Maxs: v(528, 272, 256)},
+			{Mins: v(-528, -272, 0), Maxs: v(528, -256, 256)},
+			{Mins: v(-528, -272, 256), Maxs: v(528, 272, 272), Sky: true},
+			{Mins: v(200, -256, 0), Maxs: v(512, 256, 66)},
+			{Mins: v(300, -100, 66), Maxs: v(400, 100, 130), Model: 1},
+		},
+	}.Bytes()
+}
+
 // crateRoom is one closed room with a crate prop in the middle, a control point
 // sunk into it, a payload track, water and a hill.
 func crateRoom() []byte {

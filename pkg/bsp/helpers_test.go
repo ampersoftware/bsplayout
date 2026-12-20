@@ -123,6 +123,7 @@ func TestUnpackLZMA_UnpacksAStreamWithSeparateProperties(t *testing.T) {
 func FuzzParse(f *testing.F) {
 	f.Add(sample(false))
 	f.Add(sample(true))
+	f.Add(goldSrcSample())
 	f.Fuzz(func(t *testing.T, data []byte) {
 		parsed, err := newParser(data, 4<<20).parse()
 		if err != nil {

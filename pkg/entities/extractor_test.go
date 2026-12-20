@@ -71,3 +71,78 @@ func TestExtractor_UsesTheOriginOfABrushEntityWithoutAModel(t *testing.T) {
 		t.Errorf("extractAll() = %+v", objects)
 	}
 }
+
+func TestExtractor_ReadsCounterStrikeObjectives(t *testing.T) {
+	objects := newExtractor(parseGoldSrc(t,
+		[]string{"classname", "info_player_start", "origin", "0 0 36", "angles", "0 180 0"},
+		[]string{"classname", "info_player_deathmatch", "origin", "0 0 36", "angle", "45"},
+		[]string{"classname", "info_vip_start", "origin", "0 0 36"},
+		[]string{"classname", "func_bomb_target", "model", "*2"},
+		[]string{"classname", "func_buyzone", "model", "*1", "team", "1"},
+		[]string{"classname", "hostage_entity", "origin", "5 5 0"},
+		[]string{"classname", "info_hostage_rescue", "origin", "5 5 0"},
+		[]string{"classname", "armoury_entity", "origin", "5 5 0", "item", "3"},
+		[]string{"classname", "weapon_awp", "origin", "5 5 0"},
+		[]string{"classname", "light", "origin", "5 5 0"},
+	)).extractAll()
+	if len(objects) != 9 {
+		t.Fatalf("%d objects", len(objects))
+	}
+	ct, terrorist, vip, bomb, buy := objects[0], objects[1], objects[2], objects[3], objects[4]
+	if ct.Type != Spawn || ct.Team != CounterTerrorists || ct.Properties["yaw"] != 180.0 {
+		t.Errorf("CT spawn = %+v", ct)
+	}
+	if terrorist.Team != Terrorists || terrorist.Properties["yaw"] != 45.0 {
+		t.Errorf("T spawn = %+v", terrorist)
+	}
+	if vip.Team != CounterTerrorists || vip.Properties["vip"] != true {
+		t.Errorf("VIP spawn = %+v", vip)
+	}
+	if bomb.Type != BombSite || bomb.Volume == nil || bomb.Volume.Maxs != (bsp.Vec3{X: 100, Y: 50, Z: 20}) {
+		t.Errorf("bomb site = %+v", bomb)
+	}
+	if buy.Type != BuyZone || buy.Team != Terrorists || buy.Volume == nil {
+		t.Errorf("buy zone = %+v", buy)
+	}
+	for i, want := range []string{Hostage, RescueZone, Weapon, Weapon} {
+		if o := objects[5+i]; o.Type != want || o.Volume != nil {
+			t.Errorf("object %d = %+v, want a %s", 5+i, o, want)
+		}
+	}
+	if objects[7].Properties["item"] != 3 || objects[8].Properties["name"] != "awp" {
+		t.Errorf("weapons = %+v, %+v", objects[7], objects[8])
+	}
+}
+
+func TestExtractor_LeavesHalfLifeSpawnsWithoutATeam(t *testing.T) {
+	objects := newExtractor(parseGoldSrc(t,
+		[]string{"classname", "info_player_start", "origin", "0 0 36"},
+		[]string{"classname", "info_player_deathmatch", "origin", "0 0 36"},
+		[]string{"classname", "item_healthkit", "origin", "0 0 0"},
+		[]string{"classname", "item_battery", "origin", "0 0 0"},
+		[]string{"classname", "ammo_buckshot", "origin", "0 0 0"},
+		[]string{"classname", "func_recharge", "model", "*1"},
+	)).extractAll()
+	if len(objects) != 6 {
+		t.Fatalf("%d objects", len(objects))
+	}
+	for i, want := range []string{Spawn, Spawn, Health, Armor, Ammo, Armor} {
+		if o := objects[i]; o.Type != want || o.Team != Neutral {
+			t.Errorf("object %d = %+v, want a neutral %s", i, o, want)
+		}
+	}
+	if objects[4].Properties["name"] != "buckshot" || objects[5].Volume == nil {
+		t.Errorf("ammo %+v, charger %+v", objects[4], objects[5])
+	}
+}
+
+func TestExtractor_TellsCounterStrikeMapsWithoutObjectivesBySpawns(t *testing.T) {
+	objects := newExtractor(parseGoldSrc(t,
+		[]string{"classname", "info_player_start", "origin", "0 0 36"},
+		[]string{"classname", "info_player_start", "origin", "0 0 36"},
+		[]string{"classname", "info_player_deathmatch", "origin", "0 0 36"},
+	)).extractAll()
+	if len(objects) != 3 || objects[0].Team != CounterTerrorists || objects[2].Team != Terrorists {
+		t.Errorf("objects = %+v", objects)
+	}
+}

@@ -36,9 +36,9 @@ var neighbours = [4][2]int32{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}
 
 var _ Grid = (*grid)(nil)
 
-func newGrid(scene geom.Scene, cell float64) *grid {
+func newGrid(scene geom.Scene, cell float64, player Player) *grid {
 	mins, maxs := scene.Bounds()
-	g := &grid{cell: cell, half: HullHalfWidth - cell/2 - slack, scene: scene}
+	g := &grid{cell: cell, half: player.HalfWidth - cell/2 - slack, player: player, duck: float32(player.DuckHeight), scene: scene}
 	g.minX, g.minY = math.Floor(mins.X/cell)*cell, math.Floor(mins.Y/cell)*cell
 	g.width, g.height = int(math.Ceil((maxs.X-g.minX)/cell)), int(math.Ceil((maxs.Y-g.minY)/cell))
 	g.across = (g.width + chunkSize - 1) / chunkSize
@@ -53,6 +53,9 @@ type grid struct {
 	minX, minY    float64
 	width, height int
 	half          float64
+	player        Player
+	// duck is the player's ducked height, in the precision of floors.
+	duck float32
 
 	scene         geom.Scene
 	chunks        []*chunk
@@ -69,6 +72,7 @@ func (g *grid) MinY() float64   { return g.minY }
 func (g *grid) Width() int      { return g.width }
 func (g *grid) Height() int     { return g.height }
 func (g *grid) Half() float64   { return g.half }
+func (g *grid) Player() Player  { return g.player }
 func (g *grid) FloorCount() int { return g.floors }
 
 func (g *grid) Center(x, y int) (wx, wy float64) {
@@ -161,7 +165,7 @@ func (g *grid) appendFloors(out []Floor, spans []geom.Span) []Floor {
 			continue
 		}
 		// The feet must stay a ducked body's height below whatever is overhead.
-		if lo := s.Lo - DuckHeight; open && lo > top+touch {
+		if lo := s.Lo - g.player.DuckHeight; open && lo > top+touch {
 			out = append(out, newFloor(top, lo, nz, sky))
 			open = false
 		}
@@ -188,13 +192,13 @@ func (g *grid) appendFloors(out []Floor, spans []geom.Span) []Floor {
 		f := &out[i]
 		f.WaterZ = float32(math.Inf(-1))
 		for _, s := range spans {
-			if float32(s.Hi) <= f.Z || float32(s.Lo) > f.Ceil+DuckHeight {
+			if float32(s.Hi) <= f.Z || float32(s.Lo) > f.Ceil+g.duck {
 				continue
 			}
 			switch {
 			case s.Flags&geom.Lethal != 0:
 				f.deadly = min(f.deadly, float32(s.Lo))
-			case s.Flags&geom.Water != 0 && float32(s.Lo) < f.Z+DuckHeight:
+			case s.Flags&geom.Water != 0 && float32(s.Lo) < f.Z+g.duck:
 				f.WaterZ = max(f.WaterZ, float32(s.Hi))
 			}
 		}
@@ -243,7 +247,9 @@ func (g *grid) area(match func(x, y int) bool) Area {
 func (g *grid) Seed(p bsp.Vec3) (x, y, floor int, ok bool) {
 	// Objects are often sunk into a prop, such as the base of a control point.
 	// They must not seed whatever lies below it, which may be outside the map.
-	return g.find(p, func(f *Floor) bool { return f.Standable() && f.survives(float32(p.Z)) && !f.covered(p.Z) })
+	return g.find(p, func(f *Floor) bool {
+		return f.Standable() && f.survives(float32(p.Z), g.duck) && !f.covered(p.Z, g.player.DuckHeight)
+	})
 }
 
 func (g *grid) ReachedNear(p bsp.Vec3) *Floor {
@@ -261,7 +267,7 @@ func (g *grid) LethalAt(p bsp.Vec3) bool {
 	floors := g.Floors(x, y)
 	for i := len(floors) - 1; i >= 0; i-- {
 		if float64(floors[i].Z) <= p.Z {
-			return !floors[i].survives(float32(p.Z))
+			return !floors[i].survives(float32(p.Z), g.duck)
 		}
 	}
 
@@ -295,7 +301,7 @@ func (g *grid) find(p bsp.Vec3, accept func(f *Floor) bool) (x, y, floor int, ok
 					cost += seedRadius - drop
 				}
 				// Floors behind something solid are the last resort.
-				if f.covered(p.Z) {
+				if f.covered(p.Z, g.player.DuckHeight) {
 					cost += seedBelow
 				}
 				if cost < best {
@@ -336,7 +342,7 @@ func (g *grid) Flood(seeds []bsp.Vec3, moves Moves, state State) (int, error) {
 			floors := g.Floors(int(nx), int(ny))
 			for i := range floors {
 				to := &floors[i]
-				if !from.leadsTo(to) || !to.survives(from.Z) {
+				if !from.leadsTo(to) || !to.survives(from.Z, g.duck) {
 					continue
 				}
 				budget := to.rise(min(from.budget, from.Ceil), moves)

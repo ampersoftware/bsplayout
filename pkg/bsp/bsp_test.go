@@ -2,6 +2,24 @@ package bsp
 
 import "github.com/ampersoftware/bsplayout/internal/bsptest"
 
+// goldSrcSample returns a GoldSrc map with a floor, a sky, water and a brush
+// entity.
+func goldSrcSample() []byte {
+	return bsptest.GoldSrcMap{
+		Entities: [][]string{
+			{"classname", "worldspawn"},
+			{"classname", "info_player_start", "origin", "16 32 37"},
+			{"classname", "func_wall", "model", "*1"},
+		},
+		Boxes: []bsptest.Box{
+			{Mins: bsptest.Vec{-256, -256, -16}, Maxs: bsptest.Vec{256, 256, 0}},
+			{Mins: bsptest.Vec{-256, -256, 512}, Maxs: bsptest.Vec{256, 256, 528}, Sky: true},
+			{Mins: bsptest.Vec{100, 100, 0}, Maxs: bsptest.Vec{200, 200, 32}, Contents: bsptest.Water},
+			{Mins: bsptest.Vec{-8, -8, 0}, Maxs: bsptest.Vec{8, 8, 64}, Model: 1},
+		},
+	}.Bytes()
+}
+
 // sample returns a map that uses every lump the parser reads.
 func sample(compress bool) []byte {
 	return bsptest.Map{

@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	"github.com/ampersoftware/bsplayout/pkg/geom"
-	"github.com/ampersoftware/bsplayout/pkg/walk"
 )
 
 const (
@@ -96,7 +95,7 @@ func (s *sampler) sample(out []Level, px, py int) []Level {
 
 		return 0
 	})
-	out = s.dropBuried(out, first)
+	out = s.dropBuried(out, first, float32(s.grid.Player().DuckHeight))
 	for i := first; i < len(out); i++ {
 		for _, w := range s.spans {
 			if w.Flags&geom.Water != 0 && w.Lo <= float64(out[i].Z)+StepHeight {
@@ -109,12 +108,12 @@ func (s *sampler) sample(out []Level, px, py int) []Level {
 }
 
 // dropBuried removes floors of out[first:] that have the next one so close above
-// that nobody fits in between. They are solids just under the surface, such as
-// the brushes below terrain.
-func (s *sampler) dropBuried(out []Level, first int) []Level {
+// that nobody fits in between, ducked to the given height. They are solids just
+// under the surface, such as the brushes below terrain.
+func (s *sampler) dropBuried(out []Level, first int, duck float32) []Level {
 	kept := first
 	for i := first; i < len(out); i++ {
-		if i+1 < len(out) && out[i+1].Z-out[i].Z < walk.DuckHeight {
+		if i+1 < len(out) && out[i+1].Z-out[i].Z < duck {
 			continue
 		}
 		out[kept] = out[i]

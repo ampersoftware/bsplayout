@@ -58,7 +58,7 @@ func TestSampler_FindsFloorsUnderClipsAndMeasuresWater(t *testing.T) {
 
 func TestSampler_DropBuriedKeepsTheTopOfStackedSolids(t *testing.T) {
 	s := newSampler(nil)
-	got := s.dropBuried([]Level{{Z: -5}, {Z: 0}, {Z: 10}, {Z: 200}}, 1)
+	got := s.dropBuried([]Level{{Z: -5}, {Z: 0}, {Z: 10}, {Z: 200}}, 1, 62)
 	if len(got) != 3 || got[0].Z != -5 || got[1].Z != 10 || got[2].Z != 200 {
 		t.Errorf("dropBuried() = %+v", got)
 	}

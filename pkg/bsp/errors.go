@@ -3,8 +3,8 @@ package bsp
 import "errors"
 
 var (
-	// ErrNotBSP is returned for a file that is not a Source engine map.
-	ErrNotBSP = errors.New("bsp: not a Source engine BSP file")
+	// ErrNotBSP is returned for a file that is neither a Source nor a GoldSrc map.
+	ErrNotBSP = errors.New("bsp: not a BSP file")
 	// ErrUnsupported is returned for a map of a BSP version or lump version
 	// this package does not read.
 	ErrUnsupported = errors.New("bsp: unsupported map")

@@ -10,8 +10,16 @@ import (
 
 // Marker colours of the debug overlay.
 var (
-	teamColors = map[string]color.NRGBA{"red": {200, 40, 40, 255}, "blue": {40, 90, 220, 255}, "neutral": {120, 120, 120, 255}}
-	kindColors = map[string]color.NRGBA{entities.Health: {40, 180, 70, 255}, entities.Ammo: {240, 160, 20, 255}}
+	teamColors = map[string]color.NRGBA{
+		entities.Red: {200, 40, 40, 255}, entities.Blue: {40, 90, 220, 255}, entities.Neutral: {120, 120, 120, 255},
+		entities.Terrorists: {210, 150, 40, 255}, entities.CounterTerrorists: {60, 120, 200, 255},
+	}
+	kindColors = map[string]color.NRGBA{
+		entities.Health: {40, 180, 70, 255}, entities.Ammo: {240, 160, 20, 255},
+		entities.Weapon: {90, 90, 90, 255}, entities.Armor: {40, 170, 190, 255},
+		entities.BombSite: {220, 30, 30, 255}, entities.Hostage: {230, 200, 40, 255},
+		entities.RescueZone: {40, 190, 110, 255}, entities.VIPZone: {160, 80, 200, 255}, entities.EscapeZone: {160, 80, 200, 255},
+	}
 
 	payloadColor = color.NRGBA{150, 60, 200, 255}
 	trackColor   = color.NRGBA{150, 150, 150, 255}
@@ -43,7 +51,11 @@ func (b *markerBuilder) build(d layout.Document) []render.Marker {
 	}
 	for _, e := range d.Entities {
 		if r := e.PixelBounds; r != nil {
-			out = append(out, render.Marker{Color: teamColors[e.Team], Line: [][2]float64{
+			c := teamColors[e.Team]
+			if kind, ok := kindColors[e.Type]; ok {
+				c = kind
+			}
+			out = append(out, render.Marker{Color: c, Line: [][2]float64{
 				{r.Min.X, r.Min.Y}, {r.Max.X, r.Min.Y}, {r.Max.X, r.Max.Y}, {r.Min.X, r.Max.Y}, {r.Min.X, r.Min.Y},
 			}})
 
@@ -53,7 +65,7 @@ func (b *markerBuilder) build(d layout.Document) []render.Marker {
 		if c, ok := kindColors[e.Type]; ok {
 			m.Color = c
 		}
-		if e.Type == entities.ControlPoint || e.Type == entities.Flag {
+		if e.Type == entities.ControlPoint || e.Type == entities.Flag || e.Type == entities.BombSite || e.Type == entities.Hostage {
 			m.Radius = objectiveRadius
 		}
 		out = append(out, m)
