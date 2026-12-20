@@ -18,7 +18,7 @@ func TestDebugDrawer_ReachColoursSpawnFloorsGreen(t *testing.T) {
 }
 
 func TestDebugDrawer_ReachLeavesUnreachedCellsDark(t *testing.T) {
-	fresh := walk.NewGrid(scene(t), 8)
+	fresh := walk.NewGrid(scene(t), 8, walk.TF2Player())
 	if err := fresh.LoadAll(); err != nil {
 		t.Fatal(err)
 	}

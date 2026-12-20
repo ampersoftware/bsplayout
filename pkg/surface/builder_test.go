@@ -24,7 +24,7 @@ func TestBuilder_FailsWithoutAReachedFloor(t *testing.T) {
 	s := geom.NewScene()
 	s.AddBrush(nil, vec{}, vec{}, 0)
 	scene, _ := flooded(t, vec{}, room...)
-	if _, err := newBuilder(scene, walk.NewGrid(scene, 8)).build(Options{Unit: 4}); !stderrors.Is(err, ErrNothingReached) {
+	if _, err := newBuilder(scene, walk.NewGrid(scene, 8, walk.TF2Player())).build(Options{Unit: 4}); !stderrors.Is(err, ErrNothingReached) {
 		t.Errorf("build() = %v, want ErrNothingReached", err)
 	}
 }

@@ -21,26 +21,26 @@ func TestFloor_ReachedNeedsAStateAndFooting(t *testing.T) {
 }
 
 func TestFloor_CanStandNeedsTheHeadroomOfAStandingPlayer(t *testing.T) {
-	if f := newFloor(0, StandHeight-DuckHeight, 1, false); !f.CanStand() {
+	if f := newFloor(0, tf2.StandHeight-tf2.DuckHeight, 1, false); !f.CanStand(tf2) {
 		t.Error("exactly enough headroom is not enough")
 	}
-	if f := newFloor(0, 10, 1, false); f.CanStand() {
+	if f := newFloor(0, 10, 1, false); f.CanStand(tf2) {
 		t.Error("a crawlspace allows standing")
 	}
 }
 
 func TestFloor_TheSkyKillsAndLethalVolumesKillFromAbove(t *testing.T) {
 	sky := newFloor(0, math.Inf(1), 1, true)
-	if !sky.Lethal() || sky.survives(0) {
+	if !sky.Lethal(tf2) || sky.survives(0, float32(tf2.DuckHeight)) {
 		t.Error("the sky is not lethal")
 	}
 	f := newFloor(0, math.Inf(1), 1, false)
 	f.deadly = 100
-	if !f.survives(50) || f.survives(150) || f.Lethal() {
+	if !f.survives(50, float32(tf2.DuckHeight)) || f.survives(150, float32(tf2.DuckHeight)) || f.Lethal(tf2) {
 		t.Error("a trigger high above is wrong")
 	}
 	f.deadly = 10
-	if !f.Lethal() {
+	if !f.Lethal(tf2) {
 		t.Error("a trigger at the feet is not lethal")
 	}
 }
@@ -62,7 +62,7 @@ func TestFloor_LeadsToNeedsRoomOnBothSides(t *testing.T) {
 }
 
 func TestFloor_RiseRefreshesOnFirmGroundAndInWater(t *testing.T) {
-	moves := DefaultMoves()
+	moves := tf2.Moves()
 	f := newFloor(10, math.Inf(1), 1, false)
 	if got := f.rise(0, moves); got != 82 {
 		t.Errorf("rise() on level ground = %g", got)
@@ -79,7 +79,7 @@ func TestFloor_RiseRefreshesOnFirmGroundAndInWater(t *testing.T) {
 
 func TestFloor_CoveredWhenSomethingIsInTheWay(t *testing.T) {
 	f := newFloor(0, 10, 1, false)
-	if f.covered(10+DuckHeight) || !f.covered(11+DuckHeight) {
-		t.Error("covered() is wrong")
+	if f.covered(10+tf2.DuckHeight, tf2.DuckHeight) || !f.covered(11+tf2.DuckHeight, tf2.DuckHeight) {
+		t.Error("covered(, tf2.DuckHeight) is wrong")
 	}
 }

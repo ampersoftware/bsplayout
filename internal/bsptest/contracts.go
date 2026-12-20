@@ -1,4 +1,5 @@
-// Package bsptest writes small VBSP files, models and pak files for tests.
+// Package bsptest writes small VBSP and GoldSrc files, models and pak files for
+// tests.
 //
 // It repeats the format constants on purpose instead of importing them from
 // pkg/bsp, so that tests catch mistakes in the reader.
@@ -25,6 +26,24 @@ const (
 	lumpPakFile            = 40
 	lumpTexDataStringData  = 43
 	lumpTexDataStringTable = 44
+)
+
+// GoldSrc lump indexes and header from common/bspfile.h of the Half-Life SDK.
+const (
+	goldSrcVersion   = 30
+	goldSrcLumpCount = 15
+	goldSrcPlanes    = 1
+	goldSrcNodes     = 5
+	goldSrcLeafs     = 10
+	goldSrcModels    = 14
+)
+
+// GoldSrc leaf contents from common/bspfile.h of the Half-Life SDK.
+const (
+	goldSrcEmpty = -1
+	goldSrcSolid = -2
+	goldSrcWater = -3
+	goldSrcSky   = -6
 )
 
 // Contents and surface flags from public/bspflags.h.

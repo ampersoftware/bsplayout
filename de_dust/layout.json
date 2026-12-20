@@ -1,0 +1,959 @@
+{
+  "schema_version": 1,
+  "map": "de_dust2",
+  "map_revision": 0,
+  "image": {
+    "file": "layout.png",
+    "width": 1052,
+    "height": 1084
+  },
+  "world_bounds": {
+    "min": {
+      "x": -2328,
+      "y": -1096,
+      "z": -192
+    },
+    "max": {
+      "x": 1880,
+      "y": 3240,
+      "z": 192
+    }
+  },
+  "transform": {
+    "units_per_pixel": 4,
+    "scale_x": 0.25,
+    "scale_y": -0.25,
+    "offset_x": 582,
+    "offset_y": 810
+  },
+  "entities": [
+    {
+      "type": "bomb_site",
+      "class": "func_bomb_target",
+      "team": "neutral",
+      "world": {
+        "x": -1536,
+        "y": 2688,
+        "z": 48
+      },
+      "pixel": {
+        "x": 198,
+        "y": 138
+      },
+      "floor_z": 0,
+      "reachable_from": "spawn",
+      "world_bounds": {
+        "min": {
+          "x": -1728,
+          "y": 2496,
+          "z": 0
+        },
+        "max": {
+          "x": -1344,
+          "y": 2880,
+          "z": 96
+        }
+      },
+      "pixel_bounds": {
+        "min": {
+          "x": 150,
+          "y": 90
+        },
+        "max": {
+          "x": 246,
+          "y": 186
+        }
+      },
+      "properties": {}
+    },
+    {
+      "type": "buy_zone",
+      "class": "func_buyzone",
+      "team": "ct",
+      "world": {
+        "x": 200,
+        "y": 2272,
+        "z": -80
+      },
+      "pixel": {
+        "x": 632,
+        "y": 242
+      },
+      "floor_z": -128,
+      "reachable_from": "spawn",
+      "world_bounds": {
+        "min": {
+          "x": -192,
+          "y": 1984,
+          "z": -128
+        },
+        "max": {
+          "x": 592,
+          "y": 2560,
+          "z": -32
+        }
+      },
+      "pixel_bounds": {
+        "min": {
+          "x": 534,
+          "y": 170
+        },
+        "max": {
+          "x": 730,
+          "y": 314
+        }
+      },
+      "properties": {}
+    },
+    {
+      "type": "buy_zone",
+      "class": "func_buyzone",
+      "team": "t",
+      "world": {
+        "x": -736,
+        "y": -768,
+        "z": 144
+      },
+      "pixel": {
+        "x": 398,
+        "y": 1002
+      },
+      "floor_z": 128,
+      "reachable_from": "spawn",
+      "world_bounds": {
+        "min": {
+          "x": -1088,
+          "y": -960,
+          "z": 0
+        },
+        "max": {
+          "x": -384,
+          "y": -576,
+          "z": 288
+        }
+      },
+      "pixel_bounds": {
+        "min": {
+          "x": 310,
+          "y": 954
+        },
+        "max": {
+          "x": 486,
+          "y": 1050
+        }
+      },
+      "properties": {}
+    },
+    {
+      "type": "bomb_site",
+      "class": "func_bomb_target",
+      "team": "neutral",
+      "world": {
+        "x": 1152,
+        "y": 2464,
+        "z": 144
+      },
+      "pixel": {
+        "x": 870,
+        "y": 194
+      },
+      "floor_z": 96,
+      "reachable_from": "spawn",
+      "world_bounds": {
+        "min": {
+          "x": 1024,
+          "y": 2304,
+          "z": 96
+        },
+        "max": {
+          "x": 1280,
+          "y": 2624,
+          "z": 192
+        }
+      },
+      "pixel_bounds": {
+        "min": {
+          "x": 838,
+          "y": 154
+        },
+        "max": {
+          "x": 902,
+          "y": 234
+        }
+      },
+      "properties": {}
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_start",
+      "team": "ct",
+      "world": {
+        "x": 448,
+        "y": 2464,
+        "z": -88
+      },
+      "pixel": {
+        "x": 694,
+        "y": 194
+      },
+      "floor_z": -128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 255
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_start",
+      "team": "ct",
+      "world": {
+        "x": 352,
+        "y": 2464,
+        "z": -88
+      },
+      "pixel": {
+        "x": 670,
+        "y": 194
+      },
+      "floor_z": -128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 255
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_start",
+      "team": "ct",
+      "world": {
+        "x": 256,
+        "y": 2464,
+        "z": -88
+      },
+      "pixel": {
+        "x": 646,
+        "y": 194
+      },
+      "floor_z": -128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 255
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_start",
+      "team": "ct",
+      "world": {
+        "x": 448,
+        "y": 2112,
+        "z": -88
+      },
+      "pixel": {
+        "x": 694,
+        "y": 282
+      },
+      "floor_z": -128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 72
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_start",
+      "team": "ct",
+      "world": {
+        "x": 160,
+        "y": 2464,
+        "z": -88
+      },
+      "pixel": {
+        "x": 622,
+        "y": 194
+      },
+      "floor_z": -128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 255
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_start",
+      "team": "ct",
+      "world": {
+        "x": 352,
+        "y": 2112,
+        "z": -88
+      },
+      "pixel": {
+        "x": 670,
+        "y": 282
+      },
+      "floor_z": -128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 72
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_start",
+      "team": "ct",
+      "world": {
+        "x": 256,
+        "y": 2112,
+        "z": -88
+      },
+      "pixel": {
+        "x": 646,
+        "y": 282
+      },
+      "floor_z": -128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 72
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_start",
+      "team": "ct",
+      "world": {
+        "x": 160,
+        "y": 2112,
+        "z": -88
+      },
+      "pixel": {
+        "x": 622,
+        "y": 282
+      },
+      "floor_z": -128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 105
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_start",
+      "team": "ct",
+      "world": {
+        "x": 64,
+        "y": 2112,
+        "z": -88
+      },
+      "pixel": {
+        "x": 598,
+        "y": 282
+      },
+      "floor_z": -128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 105
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_start",
+      "team": "ct",
+      "world": {
+        "x": -96,
+        "y": 2240,
+        "z": -88
+      },
+      "pixel": {
+        "x": 558,
+        "y": 250
+      },
+      "floor_z": -128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 305
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_start",
+      "team": "ct",
+      "world": {
+        "x": 448,
+        "y": 2240,
+        "z": -88
+      },
+      "pixel": {
+        "x": 694,
+        "y": 250
+      },
+      "floor_z": -128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 41
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_start",
+      "team": "ct",
+      "world": {
+        "x": 352,
+        "y": 2240,
+        "z": -88
+      },
+      "pixel": {
+        "x": 670,
+        "y": 250
+      },
+      "floor_z": -128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 333
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_start",
+      "team": "ct",
+      "world": {
+        "x": 256,
+        "y": 2240,
+        "z": -88
+      },
+      "pixel": {
+        "x": 646,
+        "y": 250
+      },
+      "floor_z": -128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 178
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_start",
+      "team": "ct",
+      "world": {
+        "x": 160,
+        "y": 2240,
+        "z": -88
+      },
+      "pixel": {
+        "x": 622,
+        "y": 250
+      },
+      "floor_z": -128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 186
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_start",
+      "team": "ct",
+      "world": {
+        "x": 544,
+        "y": 2240,
+        "z": -64
+      },
+      "pixel": {
+        "x": 718,
+        "y": 250
+      },
+      "floor_z": -116.008,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 200
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_start",
+      "team": "ct",
+      "world": {
+        "x": 544,
+        "y": 2128,
+        "z": -64
+      },
+      "pixel": {
+        "x": 718,
+        "y": 278
+      },
+      "floor_z": -116.008,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 200
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_start",
+      "team": "ct",
+      "world": {
+        "x": 160,
+        "y": 2368,
+        "z": -88
+      },
+      "pixel": {
+        "x": 622,
+        "y": 218
+      },
+      "floor_z": -128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 255
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_start",
+      "team": "ct",
+      "world": {
+        "x": 256,
+        "y": 2368,
+        "z": -88
+      },
+      "pixel": {
+        "x": 646,
+        "y": 218
+      },
+      "floor_z": -128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 255
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_start",
+      "team": "ct",
+      "world": {
+        "x": 352,
+        "y": 2368,
+        "z": -88
+      },
+      "pixel": {
+        "x": 670,
+        "y": 218
+      },
+      "floor_z": -128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 255
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_start",
+      "team": "ct",
+      "world": {
+        "x": 448,
+        "y": 2368,
+        "z": -88
+      },
+      "pixel": {
+        "x": 694,
+        "y": 218
+      },
+      "floor_z": -128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 255
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_deathmatch",
+      "team": "t",
+      "world": {
+        "x": -832,
+        "y": -704,
+        "z": 176
+      },
+      "pixel": {
+        "x": 374,
+        "y": 986
+      },
+      "floor_z": 128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 159
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_deathmatch",
+      "team": "t",
+      "world": {
+        "x": -832,
+        "y": -800,
+        "z": 176
+      },
+      "pixel": {
+        "x": 374,
+        "y": 1010
+      },
+      "floor_z": 128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 10
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_deathmatch",
+      "team": "t",
+      "world": {
+        "x": -832,
+        "y": -896,
+        "z": 192
+      },
+      "pixel": {
+        "x": 374,
+        "y": 1034
+      },
+      "floor_z": 131.992,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 159
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_deathmatch",
+      "team": "t",
+      "world": {
+        "x": -736,
+        "y": -896,
+        "z": 192
+      },
+      "pixel": {
+        "x": 398,
+        "y": 1034
+      },
+      "floor_z": 131.992,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 170
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_deathmatch",
+      "team": "t",
+      "world": {
+        "x": -736,
+        "y": -800,
+        "z": 176
+      },
+      "pixel": {
+        "x": 398,
+        "y": 1010
+      },
+      "floor_z": 128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 356
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_deathmatch",
+      "team": "t",
+      "world": {
+        "x": -736,
+        "y": -704,
+        "z": 176
+      },
+      "pixel": {
+        "x": 398,
+        "y": 986
+      },
+      "floor_z": 128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 0
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_deathmatch",
+      "team": "t",
+      "world": {
+        "x": -640,
+        "y": -896,
+        "z": 192
+      },
+      "pixel": {
+        "x": 422,
+        "y": 1034
+      },
+      "floor_z": 131.992,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 43
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_deathmatch",
+      "team": "t",
+      "world": {
+        "x": -640,
+        "y": -800,
+        "z": 176
+      },
+      "pixel": {
+        "x": 422,
+        "y": 1010
+      },
+      "floor_z": 128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 22
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_deathmatch",
+      "team": "t",
+      "world": {
+        "x": -640,
+        "y": -704,
+        "z": 176
+      },
+      "pixel": {
+        "x": 422,
+        "y": 986
+      },
+      "floor_z": 128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 170
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_deathmatch",
+      "team": "t",
+      "world": {
+        "x": -544,
+        "y": -896,
+        "z": 192
+      },
+      "pixel": {
+        "x": 446,
+        "y": 1034
+      },
+      "floor_z": 131.992,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 43
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_deathmatch",
+      "team": "t",
+      "world": {
+        "x": -544,
+        "y": -800,
+        "z": 176
+      },
+      "pixel": {
+        "x": 446,
+        "y": 1010
+      },
+      "floor_z": 128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 165
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_deathmatch",
+      "team": "t",
+      "world": {
+        "x": -544,
+        "y": -704,
+        "z": 176
+      },
+      "pixel": {
+        "x": 446,
+        "y": 986
+      },
+      "floor_z": 128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 43
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_deathmatch",
+      "team": "t",
+      "world": {
+        "x": -448,
+        "y": -896,
+        "z": 176
+      },
+      "pixel": {
+        "x": 470,
+        "y": 1034
+      },
+      "floor_z": 119.984,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 43
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_deathmatch",
+      "team": "t",
+      "world": {
+        "x": -448,
+        "y": -800,
+        "z": 160
+      },
+      "pixel": {
+        "x": 470,
+        "y": 1010
+      },
+      "floor_z": 115.992,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 43
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_deathmatch",
+      "team": "t",
+      "world": {
+        "x": -448,
+        "y": -704,
+        "z": 160
+      },
+      "pixel": {
+        "x": 470,
+        "y": 986
+      },
+      "floor_z": 115.992,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 43
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_deathmatch",
+      "team": "t",
+      "world": {
+        "x": -928,
+        "y": -720,
+        "z": 176
+      },
+      "pixel": {
+        "x": 350,
+        "y": 990
+      },
+      "floor_z": 128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 140
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_deathmatch",
+      "team": "t",
+      "world": {
+        "x": -928,
+        "y": -816,
+        "z": 176
+      },
+      "pixel": {
+        "x": 350,
+        "y": 1014
+      },
+      "floor_z": 128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 140
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_deathmatch",
+      "team": "t",
+      "world": {
+        "x": -1024,
+        "y": -800,
+        "z": 176
+      },
+      "pixel": {
+        "x": 326,
+        "y": 1010
+      },
+      "floor_z": 128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 21
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_deathmatch",
+      "team": "t",
+      "world": {
+        "x": -1024,
+        "y": -704,
+        "z": 176
+      },
+      "pixel": {
+        "x": 326,
+        "y": 986
+      },
+      "floor_z": 128,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 140
+      }
+    },
+    {
+      "type": "spawn",
+      "class": "info_player_deathmatch",
+      "team": "t",
+      "world": {
+        "x": -1024,
+        "y": -896,
+        "z": 192
+      },
+      "pixel": {
+        "x": 326,
+        "y": 1034
+      },
+      "floor_z": 131.992,
+      "reachable_from": "spawn",
+      "properties": {
+        "yaw": 140
+      }
+    }
+  ],
+  "tracks": [],
+  "warnings": [
+    {
+      "code": "player_clips_missing",
+      "message": "GoldSrc keeps player clips only in the collision of the bigger hulls, which is not read: areas that clips close off may show as playable"
+    },
+    {
+      "code": "toggled_brushes",
+      "message": "treated as open because the map moves or toggles them: func_breakable tgt_b, func_breakable tgt_b, func_breakable tgt_b, func_breakable tgt_b, func_breakable tgt_b, func_breakable tgt_a, func_breakable tgt_a, func_breakable tgt_a, func_breakable tgt_a, func_breakable tgt_a",
+      "count": 10
+    }
+  ]
+}

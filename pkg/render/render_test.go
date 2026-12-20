@@ -85,7 +85,7 @@ func scene(t *testing.T) geom.Scene {
 		{Normal: bsp.Vec3{Y: 1}, Dist: 128}, {Normal: bsp.Vec3{Y: -1}, Dist: 128},
 		{Normal: bsp.Vec3{Z: 1}, Dist: 0}, {Normal: bsp.Vec3{Z: -1}, Dist: 16},
 	}, bsp.Vec3{}, bsp.Vec3{}, 0)
-	if err := s.Index(walk.HullHalfWidth); err != nil {
+	if err := s.Index(walk.TF2Player().HalfWidth); err != nil {
 		t.Fatal(err)
 	}
 
@@ -95,8 +95,8 @@ func scene(t *testing.T) geom.Scene {
 // flooded returns a walk grid flooded over the scene from its middle.
 func flooded(t *testing.T) walk.Grid {
 	t.Helper()
-	g := walk.NewGrid(scene(t), 8)
-	if _, err := g.Flood([]bsp.Vec3{{}}, walk.DefaultMoves(), walk.FromSpawn); err != nil {
+	g := walk.NewGrid(scene(t), 8, walk.TF2Player())
+	if _, err := g.Flood([]bsp.Vec3{{}}, walk.TF2Player().Moves(), walk.FromSpawn); err != nil {
 		t.Fatal(err)
 	}
 

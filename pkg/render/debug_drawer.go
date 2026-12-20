@@ -45,7 +45,7 @@ func (d *debugDrawer) reach() image.Image {
 		levels, state, lethal := 0, walk.Unreached, false
 		for i := range floors {
 			f := &floors[i]
-			lethal = lethal || f.Lethal()
+			lethal = lethal || f.Lethal(d.grid.Player())
 			if f.Reached() {
 				levels++
 				state = max(state, f.State)

@@ -37,11 +37,11 @@ func flooded(t *testing.T, seed vec, boxes ...box) (geom.Scene, walk.Grid) {
 			{Normal: vec{Z: 1}, Dist: b.maxs.Z}, {Normal: vec{Z: -1}, Dist: -b.mins.Z},
 		}, vec{}, vec{}, b.flags)
 	}
-	if err := s.Index(walk.HullHalfWidth); err != nil {
+	if err := s.Index(walk.TF2Player().HalfWidth); err != nil {
 		t.Fatal(err)
 	}
-	g := walk.NewGrid(s, 8)
-	if landed, err := g.Flood([]vec{seed}, walk.DefaultMoves(), walk.FromSpawn); landed != 1 || err != nil {
+	g := walk.NewGrid(s, 8, walk.TF2Player())
+	if landed, err := g.Flood([]vec{seed}, walk.TF2Player().Moves(), walk.FromSpawn); landed != 1 || err != nil {
 		t.Fatalf("Flood() = %d, %v", landed, err)
 	}
 

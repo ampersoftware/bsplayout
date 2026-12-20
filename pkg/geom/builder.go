@@ -26,9 +26,22 @@ const (
 	maxSides = 8 << 20
 	// maxHullWork caps the corners tested while building the planes of all
 	// props, counted as corners times faces. The most detailed real maps stay
-	// far below it.
+	// far below it. It caps the plane pairs clipped for GoldSrc trees too.
 	maxHullWork = 1 << 30
+	// goldSrcLethalDamage is the health of a GoldSrc player, which a
+	// trigger_hurt must take to kill outright: CBasePlayer::Spawn in
+	// dlls/player.cpp of the Half-Life SDK.
+	goldSrcLethalDamage = 100
+	// goldSrcHurtStartOff is SF_TRIGGER_HURT_START_OFF from dlls/triggers.cpp
+	// of the Half-Life SDK.
+	goldSrcHurtStartOff = 2
 )
+
+// goldSrcTargetKeys are the keys of a multi_manager that are not the names of
+// what it fires.
+var goldSrcTargetKeys = map[string]bool{
+	"classname": true, "targetname": true, "origin": true, "angles": true, "spawnflags": true, "wait": true,
+}
 
 // staticClasses are brush entities that stay where they are. Doors, platforms,
 // trains, respawn room visualizers and triggers are left out on purpose: they
@@ -47,7 +60,10 @@ var invisibleMaterials = map[string]bool{
 }
 
 func newBuilder(file bsp.File, options Options, s *scene) *builder {
-	return &builder{file: file, options: options, scene: s, toggled: make(map[string]bool), animated: make(map[string]bool)}
+	return &builder{
+		file: file, options: options, scene: s, toggled: make(map[string]bool), animated: make(map[string]bool),
+		carver: newTreeCarver(file, s),
+	}
 }
 
 // builder carries the state of one Build call.
@@ -63,10 +79,15 @@ type builder struct {
 	sides int
 	// hullWork counts towards maxHullWork.
 	hullWork int
+	// carver adds the solids of GoldSrc maps, which have no brushes.
+	carver *treeCarver
 }
 
 // build adds everything that blocks.
 func (b *builder) build() error {
+	if b.file.Engine() == bsp.GoldSrc {
+		return b.buildGoldSrc()
+	}
 	if err := b.addWorld(); err != nil {
 		return err
 	}
@@ -79,6 +100,67 @@ func (b *builder) build() error {
 	}
 
 	return b.addProps()
+}
+
+// buildGoldSrc adds the leaves of the world tree and the static brush entities.
+// GoldSrc maps have no props with collision.
+func (b *builder) buildGoldSrc() error {
+	b.stats.Hull0Only = true
+	if err := b.carver.carve(0, bsp.Vec3{}, maxHullWork, b.goldSrcFlags); err != nil {
+		return err
+	}
+	b.stats.WorldBrushes = b.carver.cells
+	b.findGoldSrcToggled()
+	for _, e := range b.file.Entities() {
+		if err := b.addEntity(e); err != nil {
+			return err
+		}
+	}
+	b.stats.TreeCells, b.stats.DroppedCells = b.carver.cells, b.carver.dropped
+
+	return nil
+}
+
+// goldSrcFlags returns what the leaves of the world tree become.
+func (b *builder) goldSrcFlags(contents int32) (Flags, bool) {
+	switch {
+	case contents == bsp.GoldSrcContentsSolid:
+		return 0, true
+	case contents == bsp.GoldSrcContentsSky:
+		return Sky, true
+	case contents == bsp.GoldSrcContentsLava:
+		return Lethal, true
+	case contents == bsp.GoldSrcContentsWater || contents == bsp.GoldSrcContentsSlime ||
+		(contents <= bsp.GoldSrcContentsCurrent0 && contents >= bsp.GoldSrcContentsCurrentDown):
+		b.stats.WaterBrushes++
+
+		return Water, true
+	}
+
+	return 0, false
+}
+
+// findGoldSrcToggled records the names that entities fire. GoldSrc has no
+// outputs: an entity fires its target and killtarget, and a multi_manager
+// every name it has a key for.
+func (b *builder) findGoldSrcToggled() {
+	for _, e := range b.file.Entities() {
+		for _, key := range []string{"target", "killtarget"} {
+			if name := strings.ToLower(e.Get(key)); name != "" {
+				b.toggled[name] = true
+			}
+		}
+		if e.ClassName() != "multi_manager" {
+			continue
+		}
+		for _, kv := range e.Keys {
+			if key := strings.ToLower(kv.Key); !goldSrcTargetKeys[key] {
+				// Keys that repeat a name end in #1, #2 and so on.
+				name, _, _ := strings.Cut(key, "#")
+				b.toggled[name] = true
+			}
+		}
+	}
 }
 
 func (b *builder) addWorld() error {
@@ -224,8 +306,15 @@ func (b *builder) addEntity(e bsp.Entity) error {
 	class := e.ClassName()
 	lethal := class == "trigger_hurt" && e.Int("StartDisabled", 0) == 0 && e.Get("parentname") == "" &&
 		e.Float("damage", 0) >= lethalDamage
+	if b.file.Engine() == bsp.GoldSrc {
+		lethal = class == "trigger_hurt" && e.Int("spawnflags", 0)&goldSrcHurtStartOff == 0 &&
+			e.Float("dmg", 0) >= goldSrcLethalDamage
+	}
 	if !lethal && !b.static(e) {
 		return nil
+	}
+	if b.file.Engine() == bsp.GoldSrc {
+		return b.addGoldSrcEntity(e, model, lethal)
 	}
 
 	brushes, err := b.file.ModelBrushes(model)
@@ -257,6 +346,32 @@ func (b *builder) addEntity(e bsp.Entity) error {
 	return nil
 }
 
+// addGoldSrcEntity adds the solid leaves of a brush entity's tree. GoldSrc
+// does not turn brush entities by their angles, which give directions of
+// movement instead.
+func (b *builder) addGoldSrcEntity(e bsp.Entity, model int, lethal bool) error {
+	flags := Flags(0)
+	if lethal {
+		flags = Lethal
+		b.stats.LethalVolumes++
+	} else {
+		b.stats.BrushEntities++
+	}
+	before := b.carver.cells
+	origin, _ := e.Vec("origin")
+	err := b.carver.carve(model, origin, maxHullWork, func(contents int32) (Flags, bool) {
+		return flags, contents == bsp.GoldSrcContentsSolid
+	})
+	if err != nil {
+		return fmt.Errorf("%s %q: %w", e.ClassName(), e.Name(), err)
+	}
+	if !lethal {
+		b.stats.EntityBrushes += b.carver.cells - before
+	}
+
+	return nil
+}
+
 // static reports whether a brush entity always blocks players.
 func (b *builder) static(e bsp.Entity) bool {
 	class, name := e.ClassName(), strings.ToLower(e.Name())
@@ -281,7 +396,9 @@ func (b *builder) static(e bsp.Entity) bool {
 		}
 	}
 
-	if e.Get("parentname") != "" || (name != "" && b.toggled[name]) {
+	// A GoldSrc func_wall that is fired only changes its texture.
+	fired := name != "" && b.toggled[name] && !(b.file.Engine() == bsp.GoldSrc && class == "func_wall")
+	if e.Get("parentname") != "" || fired {
 		b.stats.Skipped = append(b.stats.Skipped, class+" "+e.Name())
 
 		return false

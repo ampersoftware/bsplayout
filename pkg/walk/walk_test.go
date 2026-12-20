@@ -9,6 +9,9 @@ import (
 
 type vec = bsp.Vec3
 
+// tf2 is the player most tests walk with.
+var tf2 = TF2Player()
+
 // box is a solid used to put together test scenes.
 type box struct {
 	mins, maxs vec
@@ -42,18 +45,25 @@ func scene(t *testing.T, boxes []box, wedges ...wedge) geom.Scene {
 			{Normal: vec{Z: 1}, Dist: w.height}, {Normal: vec{Z: -1}, Dist: 16},
 		}, vec{}, vec{}, 0)
 	}
-	if err := s.Index(HullHalfWidth); err != nil {
+	if err := s.Index(tf2.HalfWidth); err != nil {
 		t.Fatal(err)
 	}
 
 	return s
 }
 
-// flooded floods a scene from one seed, which must land.
+// flooded floods a scene from one seed with the TF2 player. The seed must land.
 func flooded(t *testing.T, seed vec, boxes []box, wedges ...wedge) *grid {
 	t.Helper()
-	g := newGrid(scene(t, boxes, wedges...), 8)
-	landed, err := g.Flood([]vec{seed}, DefaultMoves(), FromSpawn)
+
+	return floodedAs(t, tf2, seed, boxes, wedges...)
+}
+
+// floodedAs floods a scene from one seed, which must land.
+func floodedAs(t *testing.T, player Player, seed vec, boxes []box, wedges ...wedge) *grid {
+	t.Helper()
+	g := newGrid(scene(t, boxes, wedges...), 8, player)
+	landed, err := g.Flood([]vec{seed}, player.Moves(), FromSpawn)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -12,7 +12,8 @@ type Config struct {
 	UnitsPerPixel float64 `json:"units_per_pixel"`
 	// Margin is the empty space around the layout, in world units.
 	Margin float64 `json:"margin"`
-	// JumpHeight is the highest ledge a player can get onto.
+	// JumpHeight is the highest ledge a player can get onto. 0 stands for the
+	// crouch-jump of the map's game: 72 in TF2 and 63 in GoldSrc.
 	JumpHeight float64 `json:"jump_height"`
 	// IgnoreEntities and SolidEntities force brush entities to let players
 	// through or to block them, by targetname or classname.
@@ -29,8 +30,8 @@ func (c Config) Validate() error {
 		return fmt.Errorf("%w: units_per_pixel must be between 1 and 64", ErrInvalidConfig)
 	case c.Margin < 0 || c.Margin > 4096:
 		return fmt.Errorf("%w: margin must be between 0 and 4096", ErrInvalidConfig)
-	case c.JumpHeight < 18 || c.JumpHeight > 1024:
-		return fmt.Errorf("%w: jump_height must be between 18 and 1024", ErrInvalidConfig)
+	case c.JumpHeight != 0 && (c.JumpHeight < 18 || c.JumpHeight > 1024):
+		return fmt.Errorf("%w: jump_height must be 0 or between 18 and 1024", ErrInvalidConfig)
 	}
 	for _, s := range c.ExtraSeeds {
 		if !(bsp.Vec3{X: s[0], Y: s[1], Z: s[2]}).Valid() {

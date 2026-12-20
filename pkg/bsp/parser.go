@@ -13,8 +13,25 @@ const (
 	supportedVersion = 20
 	// headerSize is sizeof(dheader_t) in public/bspfile.h.
 	headerSize = 8 + LumpCount*16 + 4
+	// goldSrcVersion is BSPVERSION from common/bspfile.h of the Half-Life SDK.
+	// The file starts with it instead of a signature.
+	goldSrcVersion = 30
+	// goldSrcLumpCount is HEADER_LUMPS from common/bspfile.h. The lumps read
+	// here have the same indexes as in Source: entities, planes, nodes, leafs
+	// and models.
+	goldSrcLumpCount = 15
+	// goldSrcHeaderSize is sizeof(dheader_t) in common/bspfile.h.
+	goldSrcHeaderSize = 4 + goldSrcLumpCount*8
 	// textureNameLength is TEXTURE_NAME_LENGTH from public/bspfile.h.
 	textureNameLength = 128
+)
+
+// Record sizes of GoldSrc maps: dnode_t, dleaf_t and dmodel_t from
+// common/bspfile.h of the Half-Life SDK.
+const (
+	goldSrcNodeSize  = 24
+	goldSrcLeafSize  = 28
+	goldSrcModelSize = 64
 )
 
 // Game lump constants from public/gamebspfile.h.
@@ -40,18 +57,24 @@ type parser struct {
 // parse reads the whole file. Errors other than those of the header are
 // ErrMalformed.
 func (p *parser) parse() (*file, error) {
+	if err := p.readHeader(); err != nil {
+		return nil, p.wrap(err)
+	}
 	steps := []func() error{
-		p.readHeader, p.readEntities, p.readPlanes, p.readNodes, p.readLeafs, p.readLeafBrushes,
+		p.readEntities, p.readPlanes, p.readNodes, p.readLeafs, p.readLeafBrushes,
 		p.readBrushes, p.readTexInfo, p.readModels, p.readDisplacements,
+	}
+	if p.file.engine == GoldSrc {
+		// Leaves come before nodes so that the children can be checked.
+		steps = []func() error{p.readEntities, p.readPlanes, p.readGoldSrcLeafs, p.readGoldSrcNodes, p.readGoldSrcModels}
 	}
 	for _, step := range steps {
 		if err := step(); err != nil {
-			if !stderrors.Is(err, ErrNotBSP) && !stderrors.Is(err, ErrUnsupported) && !stderrors.Is(err, ErrMalformed) {
-				err = fmt.Errorf("%w: %w", ErrMalformed, err)
-			}
-
-			return nil, err
+			return nil, p.wrap(err)
 		}
+	}
+	if p.file.engine == GoldSrc {
+		return p.file, nil
 	}
 	p.file.staticPropErr = p.readStaticProps()
 	p.file.pak, p.file.pakErr = p.lump(LumpPakFile)
@@ -59,17 +82,30 @@ func (p *parser) parse() (*file, error) {
 	return p.file, nil
 }
 
+// wrap makes an error that none of the sentinels describe ErrMalformed.
+func (p *parser) wrap(err error) error {
+	if !stderrors.Is(err, ErrNotBSP) && !stderrors.Is(err, ErrUnsupported) && !stderrors.Is(err, ErrMalformed) {
+		return fmt.Errorf("%w: %w", ErrMalformed, err)
+	}
+
+	return err
+}
+
 func (p *parser) readHeader() error {
+	if len(p.data) >= goldSrcHeaderSize && binary.LittleEndian.Uint32(p.data) == goldSrcVersion {
+		return p.readGoldSrcHeader()
+	}
 	if len(p.data) < headerSize {
 		return fmt.Errorf("%w: only %d bytes", ErrNotBSP, len(p.data))
 	}
 	if string(p.data[:4]) != "VBSP" {
-		return fmt.Errorf("%w: missing VBSP signature", ErrNotBSP)
+		return fmt.Errorf("%w: neither a VBSP signature nor GoldSrc version %d", ErrNotBSP, goldSrcVersion)
 	}
 
 	p.file.version = int(int32(binary.LittleEndian.Uint32(p.data[4:])))
 	if p.file.version != supportedVersion {
-		return fmt.Errorf("%w: BSP version %d, only version %d (Team Fortress 2) is supported", ErrUnsupported, p.file.version, supportedVersion)
+		return fmt.Errorf("%w: BSP version %d, only version %d (Team Fortress 2) and GoldSrc version %d are supported",
+			ErrUnsupported, p.file.version, supportedVersion, goldSrcVersion)
 	}
 
 	for i := range p.file.lumps {
@@ -81,6 +117,22 @@ func (p *parser) readHeader() error {
 		p.file.lumps[i] = newLumpInfo(int(offset), int(length), int(e.i32(8)), int(e.u32(12)))
 	}
 	p.file.revision = int(int32(binary.LittleEndian.Uint32(p.data[headerSize-4:])))
+
+	return nil
+}
+
+// readGoldSrcHeader reads the directory of a GoldSrc map, whose entries have
+// no version and are never compressed.
+func (p *parser) readGoldSrcHeader() error {
+	p.file.engine, p.file.version = GoldSrc, goldSrcVersion
+	for i := range goldSrcLumpCount {
+		e := record(p.data[4+i*8 : 4+i*8+8])
+		offset, length := int64(e.i32(0)), int64(e.i32(4))
+		if offset < 0 || length < 0 || (length > 0 && offset+length > int64(len(p.data))) {
+			return fmt.Errorf("lump %d: range %d+%d is outside the %d byte file", i, offset, length, len(p.data))
+		}
+		p.file.lumps[i] = newLumpInfo(int(offset), int(length), 0, 0)
+	}
 
 	return nil
 }
@@ -163,7 +215,7 @@ func (p *parser) readNodes() error {
 		return err
 	}
 	p.file.nodes, err = records(data, "node", 32, func(r record) (Node, error) {
-		return newNode(r.i32(4), r.i32(8)), nil
+		return newNode(r.i32(0), r.i32(4), r.i32(8)), nil
 	})
 
 	return err
@@ -186,7 +238,7 @@ func (p *parser) readLeafs() error {
 		return fmt.Errorf("%w: leaf lump version %d", ErrUnsupported, v)
 	}
 	p.file.leafs, err = records(data, "leaf", size, func(r record) (Leaf, error) {
-		return newLeaf(r.u16(24), r.u16(26)), nil
+		return newLeaf(r.i32(0), r.u16(24), r.u16(26)), nil
 	})
 
 	return err
@@ -305,6 +357,86 @@ func (p *parser) readModels() error {
 		maxs, vecErr := r.vec(12)
 
 		return newModel(mins, maxs, r.i32(36)), vecErr
+	})
+	if err == nil && len(p.file.models) == 0 {
+		err = stderrors.New("model lump is empty")
+	}
+
+	return err
+}
+
+// readGoldSrcLeafs reads leaves, which keep only their contents.
+func (p *parser) readGoldSrcLeafs() error {
+	data, err := p.lump(LumpLeafs)
+	if err != nil {
+		return err
+	}
+	p.file.leafs, err = records(data, "leaf", goldSrcLeafSize, func(r record) (Leaf, error) {
+		return newLeaf(r.i32(0), 0, 0), nil
+	})
+	if err == nil && len(p.file.leafs) == 0 {
+		err = stderrors.New("leaf lump is empty")
+	}
+
+	return err
+}
+
+// readGoldSrcNodes reads nodes, whose children are 16 bit, and checks every
+// index they hold, so that the trees can be walked without further checks.
+func (p *parser) readGoldSrcNodes() error {
+	data, err := p.lump(LumpNodes)
+	if err != nil {
+		return err
+	}
+	count := len(data) / goldSrcNodeSize
+	p.file.nodes, err = records(data, "node", goldSrcNodeSize, func(r record) (Node, error) {
+		n := newNode(r.i32(0), int32(r.i16(4)), int32(r.i16(6)))
+		if n.Plane < 0 || int(n.Plane) >= len(p.file.planes) {
+			return n, fmt.Errorf("plane %d is out of range", n.Plane)
+		}
+		for _, child := range n.Children {
+			if childErr := p.checkChild(child, count); childErr != nil {
+				return n, childErr
+			}
+		}
+
+		return n, nil
+	})
+
+	return err
+}
+
+// checkChild checks a node index, or a leaf index stored as -(leaf+1).
+func (p *parser) checkChild(child int32, nodes int) error {
+	if child >= 0 && int(child) >= nodes {
+		return fmt.Errorf("node %d is out of range", child)
+	}
+	if leaf := -(int64(child) + 1); child < 0 && leaf >= int64(len(p.file.leafs)) {
+		return fmt.Errorf("leaf %d is out of range", leaf)
+	}
+
+	return nil
+}
+
+// readGoldSrcModels reads the models with the head node of their point hull,
+// hull 0. The other hulls are the clip nodes of bigger boxes.
+func (p *parser) readGoldSrcModels() error {
+	data, err := p.lump(LumpModels)
+	if err != nil {
+		return err
+	}
+	p.file.models, err = records(data, "model", goldSrcModelSize, func(r record) (Model, error) {
+		mins, vecErr := r.vec(0)
+		if vecErr != nil {
+			return Model{}, vecErr
+		}
+		maxs, vecErr := r.vec(12)
+		if vecErr != nil {
+			return Model{}, vecErr
+		}
+		m := newModel(mins, maxs, r.i32(36))
+
+		return m, p.checkChild(m.HeadNode, len(p.file.nodes))
 	})
 	if err == nil && len(p.file.models) == 0 {
 		err = stderrors.New("model lump is empty")

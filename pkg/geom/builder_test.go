@@ -154,3 +154,43 @@ func TestBuilder_ListedMatchesClassOrName(t *testing.T) {
 		t.Error("listed() is wrong")
 	}
 }
+
+func TestBuilder_CarvesGoldSrcMapsFromTheirTrees(t *testing.T) {
+	entity := func(model int, keys ...string) []string {
+		return append([]string{"model", "*" + string(rune('0'+model))}, keys...)
+	}
+	m := goldSrcRoom
+	m.Entities = [][]string{
+		{"classname", "worldspawn"},
+		{"classname", "trigger_once", "target", "toggled"},
+		{"classname", "multi_manager", "targetname", "mm", "broken#1", "0.5"},
+		entity(1, "classname", "func_wall", "targetname", "toggled"),
+		entity(2, "classname", "func_wall_toggle", "targetname", "toggled"),
+		entity(3, "classname", "func_breakable", "targetname", "broken"),
+		entity(4, "classname", "trigger_hurt", "dmg", "1000"),
+		entity(5, "classname", "trigger_hurt", "dmg", "1000", "spawnflags", "2"),
+		entity(6, "classname", "func_door", "angles", "0 90 0"),
+	}
+	for model := 1; model <= 6; model++ {
+		m.Boxes = append(m.Boxes, bsptest.Box{Mins: bsptest.Vec{float32(model * 20), 0, 0}, Maxs: bsptest.Vec{float32(model*20 + 10), 10, 10}, Model: model})
+	}
+	b := newBuilder(parseGoldSrc(t, m), Options{}, newScene())
+	if err := b.build(); err != nil {
+		t.Fatal(err)
+	}
+	s := b.stats
+	if !s.Hull0Only || s.WorldBrushes == 0 || s.WaterBrushes == 0 || s.DroppedCells != 0 {
+		t.Errorf("world stats = %+v", s)
+	}
+	// The fired func_wall only changes texture; the toggle and the breakable go.
+	if s.BrushEntities != 1 || s.EntityBrushes != 1 || s.LethalVolumes != 1 || len(s.Skipped) != 2 {
+		t.Errorf("entity stats = %+v", s)
+	}
+	flags := map[Flags]int{}
+	for _, br := range b.scene.brushes {
+		flags[br.flags]++
+	}
+	if flags[Sky] == 0 || flags[Water] == 0 || flags[Lethal] != 1 || flags[0] == 0 {
+		t.Errorf("brush flags = %v", flags)
+	}
+}

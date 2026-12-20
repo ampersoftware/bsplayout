@@ -33,8 +33,8 @@ func TestFile_ModelBrushesRejectsBadTrees(t *testing.T) {
 		"node":      build([]Model{{HeadNode: 5}}, nil, nil, nil),
 		"leaf":      build([]Model{{HeadNode: -5}}, nil, nil, nil),
 		"min leaf":  build([]Model{{HeadNode: -1 << 31}}, nil, nil, nil),
-		"leafbrush": build([]Model{{HeadNode: -1}}, nil, []Leaf{newLeaf(0, 1)}, nil),
-		"brush":     build([]Model{{HeadNode: -1}}, nil, []Leaf{newLeaf(0, 1)}, []uint16{3}),
+		"leafbrush": build([]Model{{HeadNode: -1}}, nil, []Leaf{newLeaf(0, 0, 1)}, nil),
+		"brush":     build([]Model{{HeadNode: -1}}, nil, []Leaf{newLeaf(0, 0, 1)}, []uint16{3}),
 	} {
 		if _, err := f.ModelBrushes(0); !stderrors.Is(err, ErrMalformed) {
 			t.Errorf("%s: ModelBrushes() = %v, want ErrMalformed", name, err)
@@ -44,7 +44,7 @@ func TestFile_ModelBrushesRejectsBadTrees(t *testing.T) {
 
 func TestFile_ModelBrushesEndsOnCyclicTrees(t *testing.T) {
 	f := newFile()
-	f.models, f.nodes = []Model{{}}, []Node{newNode(0, 0)}
+	f.models, f.nodes = []Model{{}}, []Node{newNode(0, 0, 0)}
 	if got, err := f.ModelBrushes(0); err != nil || len(got) != 0 {
 		t.Errorf("ModelBrushes() = %v, %v", got, err)
 	}
@@ -61,8 +61,8 @@ func TestFile_ModelBrushesCapsOverlappingLeaves(t *testing.T) {
 	f := newFile()
 	f.models, f.brushes, f.leafBrushes = []Model{{}}, make([]Brush, 1), make([]uint16, 1<<16)
 	for i := range int32(depth) {
-		f.nodes = append(f.nodes, newNode(i+1, -i-1))
-		f.leafs = append(f.leafs, newLeaf(0, 1<<16-1))
+		f.nodes = append(f.nodes, newNode(0, i+1, -i-1))
+		f.leafs = append(f.leafs, newLeaf(0, 0, 1<<16-1))
 	}
 	if _, err := f.ModelBrushes(0); !stderrors.Is(err, ErrMalformed) {
 		t.Errorf("ModelBrushes() = %v, want the work cap to be hit", err)

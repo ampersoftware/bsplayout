@@ -9,15 +9,15 @@ import (
 
 	"github.com/ampersoftware/bsplayout/pkg/bsp"
 	"github.com/ampersoftware/bsplayout/pkg/models"
-	"github.com/ampersoftware/bsplayout/pkg/walk"
 )
 
 // maxConfigSize caps the override file.
 const maxConfigSize = 1 << 20
 
-// DefaultConfig returns the settings used without an override file.
+// DefaultConfig returns the settings used without an override file. Its jump
+// height of 0 stands for that of the map's game.
 func DefaultConfig() Config {
-	return Config{UnitsPerPixel: 4, Margin: 64, JumpHeight: walk.DefaultMoves().Jump}
+	return Config{UnitsPerPixel: 4, Margin: 64}
 }
 
 // LoadConfig reads an override file on top of the defaults. Unknown keys are

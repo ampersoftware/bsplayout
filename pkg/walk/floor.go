@@ -37,20 +37,22 @@ type Floor struct {
 // Standable reports whether a player keeps their footing here.
 func (f *Floor) Standable() bool { return f.NZ >= MaxStandZ }
 
-// CanStand reports whether there is headroom to stand up.
-func (f *Floor) CanStand() bool { return f.Ceil-f.Z >= StandHeight-DuckHeight }
+// CanStand reports whether there is headroom for the player to stand up.
+func (f *Floor) CanStand(p Player) bool { return f.Ceil-f.Z >= float32(p.StandHeight-p.DuckHeight) }
 
 // Reached reports whether the floor is part of the playable area.
 func (f *Floor) Reached() bool { return f.State != Unreached && f.Standable() }
 
-// Lethal reports whether standing here kills.
-func (f *Floor) Lethal() bool { return f.deadly < f.Z+DuckHeight }
+// Lethal reports whether standing here kills the player.
+func (f *Floor) Lethal(p Player) bool { return f.deadly < f.Z+float32(p.DuckHeight) }
 
-// survives reports whether a player whose feet start at z gets down here alive.
-func (f *Floor) survives(z float32) bool { return f.deadly >= max(z, f.Z+DuckHeight) }
+// survives reports whether a player of the given ducked height whose feet
+// start at z gets down here alive.
+func (f *Floor) survives(z, duck float32) bool { return f.deadly >= max(z, f.Z+duck) }
 
-// covered reports whether something solid lies between the floor and a height.
-func (f *Floor) covered(z float64) bool { return z > float64(f.Ceil)+DuckHeight }
+// covered reports whether something solid lies between the floor and a height,
+// for a player of the given ducked height.
+func (f *Floor) covered(z, duck float64) bool { return z > float64(f.Ceil)+duck }
 
 // leadsTo reports whether a player can move sideways from f into to: there must
 // be a height, within reach, where the body fits on both sides. Landing on the
