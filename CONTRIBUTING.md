@@ -30,7 +30,7 @@ go run ./cmd/bsplayout draw path/to/map.bsp --out out/map --debug
 
 ## Checks
 
-Every pull request runs these on Linux, Windows and macOS. Run them before you push:
+Every pull request runs these on Linux and Windows. Run them before you push:
 
 ```shell
 go build ./...
